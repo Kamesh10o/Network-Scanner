@@ -56,7 +56,10 @@ def dashboard():
     if request.method == 'POST':
         target = request.form['target']
 
-        scanner.scan(target, arguments='-sV')
+        results = [
+    {"port": 80, "service": "http", "state": "open", "risk": "Medium", "explanation": "HTTP not secure"},
+    {"port": 22, "service": "ssh", "state": "open", "risk": "High", "explanation": "Brute force risk"}
+]
 
         for host in scanner.all_hosts():
             for proto in scanner[host].all_protocols():
