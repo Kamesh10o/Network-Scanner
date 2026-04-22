@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Cyber Scanner Ultimate</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Consolas', monospace;
+            background: radial-gradient(circle at top, #020617, #000);
+            color: #e2e8f0;
+            overflow-x: hidden;
+        }
+
+        /* MATRIX BACKGROUND EFFECT */
+        canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: -1;
+        }
+
+        h1 {
+            text-align: center;
+            color: #22c55e;
+            margin-top: 20px;
+            text-shadow: 0 0 20px #22c55e;
+            animation: glow 2s infinite alternate;
+        }
+
+        @keyframes glow {
+            from { text-shadow: 0 0 10px #22c55e; }
+            to { text-shadow: 0 0 25px #22c55e; }
+        }
+
+        .container {
+            width: 90%;
+            margin: auto;
+            margin-top: 20px;
+        }
+
+        .card {
+            background: rgba(15,23,42,0.8);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 0 20px rgba(34,197,94,0.3);
+            margin-bottom: 20px;
+            animation: fadeIn 1s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {opacity: 0; transform: translateY(20px);}
+            to {opacity: 1; transform: translateY(0);}
+        }
+
+        input {
+            width: 70%;
+            padding: 12px;
+            border-radius: 8px;
+            border: none;
+            background: #1e293b;
+            color: white;
+        }
+
+        button {
+            padding: 12px 20px;
+            border-radius: 8px;
+            border: none;
+            background: #22c55e;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #16a34a;
+            box-shadow: 0 0 10px #22c55e;
+        }
+
+        table {
+            width: 100%;
+            margin-top: 15px;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: center;
+        }
+
+        th { background: #1e293b; }
+
+        tr:hover {
+            background: rgba(34,197,94,0.1);
+            transition: 0.3s;
+        }
+
+        .low { color: #22c55e; }
+        .medium { color: #facc15; }
+        .high { color: #ef4444; }
+
+        .status-open { color: #22c55e; }
+        .status-closed { color: #ef4444; }
+
+        /* STATS CARDS */
+        .stats {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .stat-box {
+            flex: 1;
+            background: #0f172a;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 0 10px rgba(34,197,94,0.3);
+        }
+
+        /* TERMINAL EFFECT */
+        .terminal {
+            font-size: 14px;
+            color: #22c55e;
+            height: 120px;
+            overflow: hidden;
+        }
+    </style>
+</head>
+
+<body>
+
+<canvas id="matrix"></canvas>
+
+<h1>🔐 CYBER SECURITY DASHBOARD</h1>
+
+<div class="container">
+
+    <!-- INPUT -->
+    <div class="card">
+        <form method="POST">
+            <input type="text" name="target" placeholder="Enter IP Address">
+            <button type="submit">Scan</button>
+        </form>
+       <a href="/download"><button>Download Report</button></a> 
+    </div>
+
+    <!-- STATS -->
+    <div class="card stats">
+        <div class="stat-box">Open Ports<br><b>{{ results|length }}</b></div>
+        <div class="stat-box">Risky Ports<br><b>
+            {{ results|selectattr('risk','equalto','High')|list|length }}
+        </b></div>
+    </div>
+
+    <!-- TERMINAL -->
+    <div class="card terminal" id="terminal">
+        >> Initializing scan...<br>
+    </div>
+
+    <!-- RESULTS -->
+    <div class="card">
+    <h2>📊 Scan Results</h2>
+
+    {% for r in results %}
+    {% if r.risk == "High" %}
+    <div style="color:red;">⚠️ High Risk on Port {{ r.port }}</div>
+    {% endif %}
+    {% endfor %}
+
+<table>
+<tr>
+    <th>Port</th>
+    <th>Service</th>
+    <th>Status</th>
+    <th>Risk</th>
+    <th>Explanation</th>
+</tr>
+
+{% for r in results %}
+<tr>
+    <td>{{ r.port }}</td>
+    <td>{{ r.service }}</td>
+    <td class="status-{{ r.state }}">{{ r.state }}</td>
+    <td class="{{ r.risk|lower }}">{{ r.risk }}</td>
+    <td>{{ r.explanation }}</td>
+</tr>
+{% endfor %}
+</table>
+<canvas id="riskChart"></canvas>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+let low = {{ results|selectattr('risk','equalto','Low')|list|length }};
+let medium = {{ results|selectattr('risk','equalto','Medium')|list|length }};
+let high = {{ results|selectattr('risk','equalto','High')|list|length }};
+
+new Chart(document.getElementById("riskChart"), {
+    type: 'doughnut',
+    data: {
+        labels: ["Low","Medium","High"],
+        datasets: [{ data: [low, medium, high] }]
+    }
+});
+</script>
+            <tr>
+                <th>Port</th>
+                <th>Service</th>
+                <th>Status</th>
+                <th>Risk</th>
+                <th>Explanation</th>
+            </tr>
+
+            {% for r in results %}
+            <tr>
+                <td>{{ r.port }}</td>
+                <td>{{ r.service }}</td>
+                <td class="status-{{ r.state }}">{{ r.state }}</td>
+                <td class="{{ r.risk|lower }}">{{ r.risk }}</td>
+                <td>{{ r.explanation }}</td>
+            </tr>
+            {% endfor %}
+        </table>
+       <canvas id="riskChart"></canvas>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+let low = {{ results|selectattr('risk','equalto','Low')|list|length }};
+let medium = {{ results|selectattr('risk','equalto','Medium')|list|length }};
+let high = {{ results|selectattr('risk','equalto','High')|list|length }};
+
+new Chart(document.getElementById("riskChart"), {
+    type: 'doughnut',
+    data: {
+        labels: ["Low","Medium","High"],
+        datasets: [{ data: [low, medium, high] }]
+    }
+});
+</script>
+    </div>
+
+</div>
+
+<!-- MATRIX EFFECT -->
+<script>
+const canvas = document.getElementById("matrix");
+const ctx = canvas.getContext("2d");
+
+canvas.height = window.innerHeight;
+canvas.width = window.innerWidth;
+
+let letters = "01";
+letters = letters.split("");
+
+let fontSize = 14;
+let columns = canvas.width/fontSize;
+
+let drops = [];
+for(let x=0; x<columns; x++)
+    drops[x]=1;
+
+function draw(){
+    ctx.fillStyle="rgba(0,0,0,0.05)";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    ctx.fillStyle="#22c55e";
+    ctx.font=fontSize+"px monospace";
+
+    for(let i=0;i<drops.length;i++){
+        let text=letters[Math.floor(Math.random()*letters.length)];
+        ctx.fillText(text,i*fontSize,drops[i]*fontSize);
+
+        if(drops[i]*fontSize>canvas.height && Math.random()>0.975)
+            drops[i]=0;
+
+        drops[i]++;
+    }
+}
+setInterval(draw,33);
+</script>
+
+<!-- TERMINAL ANIMATION -->
+<script>
+let terminal = document.getElementById("terminal");
+let messages = [
+    ">> Scanning ports...",
+    ">> Detecting services...",
+    ">> Analyzing vulnerabilities...",
+    ">> Scan complete."
+];
+
+let i = 0;
+function typeLine() {
+    if (i < messages.length) {
+        terminal.innerHTML += messages[i] + "<br>";
+        i++;
+        setTimeout(typeLine, 1000);
+    }
+}
+typeLine();
+</script>
+</body>
+</html>
+

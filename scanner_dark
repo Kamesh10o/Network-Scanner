@@ -1,0 +1,104 @@
+from flask import Flask, render_template, request, redirect, session, send_file
+import nmap
+import sqlite3
+
+app = Flask(__name__)
+app.secret_key = "secret123"
+
+scanner = nmap.PortScanner()
+
+# DATABASE SETUP
+conn = sqlite3.connect('scan.db', check_same_thread=False)
+cursor = conn.cursor()
+
+cursor.execute('''
+CREATE TABLE IF NOT EXISTS scans (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ip TEXT,
+    port INTEGER,
+    service TEXT,
+    risk TEXT
+)
+''')
+
+# LOGIN
+USERNAME = "admin"
+PASSWORD = "1234"
+
+@app.route('/', methods=['GET', 'POST'])
+def login():
+    if request.method == 'POST':
+        if request.form['username'] == USERNAME and request.form['password'] == PASSWORD:
+            session['user'] = USERNAME
+            return redirect('/dashboard')
+    return render_template('login.html')
+
+
+# AI EXPLANATION FUNCTION
+def explain(port):
+    if port == 21:
+        return "FTP is not encrypted"
+    elif port == 22:
+        return "SSH brute force risk"
+    elif port == 80:
+        return "HTTP is not secure"
+    else:
+        return "Low risk"
+
+# DASHBOARD
+@app.route('/dashboard', methods=['GET', 'POST'])
+def dashboard():
+    if 'user' not in session:
+        return redirect('/')
+
+    results = []
+
+    if request.method == 'POST':
+        target = request.form['target']
+
+        scanner.scan(target, arguments='-sV')
+
+        for host in scanner.all_hosts():
+            for proto in scanner[host].all_protocols():
+                ports = scanner[host][proto].keys()
+
+                for port in ports:
+                    state = scanner[host][proto][port]['state']
+                    service = scanner[host][proto][port].get('name', 'unknown')
+
+                    risk = "High"
+                    if port in [21, 23, 80]:
+                        risk = "Medium"
+                    if port in [22, 3389]:
+                        risk = "High"
+
+                    # SAVE TO DB
+                    cursor.execute(
+                        "INSERT INTO scans (ip, port, service, risk) VALUES (?, ?, ?, ?)",
+                        (target, port, service, risk)
+                    )
+                    conn.commit()
+
+                    results.append({
+                        "port": port,
+                        "service": service,
+                        "state": state,
+                        "risk": risk,
+                        "explanation": explain(port)
+                    })
+
+    # GET HISTORY
+    cursor.execute("SELECT * FROM scans")
+    history = cursor.fetchall()
+
+    return render_template('index.html', results=results, history=history)
+
+
+# DOWNLOAD REPORT
+@app.route('/download')
+def download():
+    return send_file("final_report.txt", as_attachment=True)
+
+
+if __name__ == "__main__":
+    app.run()
