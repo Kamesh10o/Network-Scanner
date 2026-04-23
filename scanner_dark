@@ -1,11 +1,41 @@
 from flask import Flask, render_template, request, redirect, session, send_file
 import nmap
 import sqlite3
+import requests
 
+def scan_ip(ip):
+    url = f"https://api.shodan.io/shodan/host/{ip}?key={API_KEY}"
+    response = requests.get(url)
+
+    results = []
+
+    if response.status_code == 200:
+        data = response.json()
+
+        for item in data.get("data", []):
+            port = item.get("port")
+            service = item.get("product", "unknown")
+
+            risk = "Low"
+            if port in [21, 23, 80]:
+                risk = "Medium"
+            if port in [22, 3389]:
+                risk = "High"
+
+            results.append({
+                "port": port,
+                "service": service,
+                "state": "open",
+                "risk": risk,
+                "explanation": "Detected using Shodan API"
+            })
+
+    return results
+
+API_KEY = "pubq0Qs8dm7hOkNkkYyinqRXo2re4f49"
 app = Flask(__name__)
 app.secret_key = "secret123"
 
-scanner = nmap.PortScanner()
 
 # DATABASE SETUP
 conn = sqlite3.connect('scan.db', check_same_thread=False)
@@ -56,39 +86,19 @@ def dashboard():
     if request.method == 'POST':
         target = request.form['target']
 
-        results = [
-    {"port": 80, "service": "http", "state": "open", "risk": "Medium", "explanation": "HTTP not secure"},
-    {"port": 22, "service": "ssh", "state": "open", "risk": "High", "explanation": "Brute force risk"}
-]
+        results = scan_ip(target)
 
-        for host in scanner.all_hosts():
-            for proto in scanner[host].all_protocols():
-                ports = scanner[host][proto].keys()
+        for r in results:
+            cursor.execute(
+                "INSERT INTO scans (ip, port, service, risk) VALUES (?, ?, ?, ?)",
+                (target, r["port"], r["service"], r["risk"])
+            )
+        conn.commit()
 
-                for port in ports:
-                    state = scanner[host][proto][port]['state']
-                    service = scanner[host][proto][port].get('name', 'unknown')
+    cursor.execute("SELECT * FROM scans")
+    history = cursor.fetchall()
 
-                    risk = "High"
-                    if port in [21, 23, 80]:
-                        risk = "Medium"
-                    if port in [22, 3389]:
-                        risk = "High"
-
-                    # SAVE TO DB
-                    cursor.execute(
-                        "INSERT INTO scans (ip, port, service, risk) VALUES (?, ?, ?, ?)",
-                        (target, port, service, risk)
-                    )
-                    conn.commit()
-
-                    results.append({
-                        "port": port,
-                        "service": service,
-                        "state": state,
-                        "risk": risk,
-                        "explanation": explain(port)
-                    })
+    return render_template('index.html', results=results, history=history)
 
     # GET HISTORY
     cursor.execute("SELECT * FROM scans")
