@@ -1,8 +1,68 @@
-<body style="background:#000; color:white; text-align:center;">
-    <h1>🔐 Login</h1>
-    <form method="POST">
-        <input name="username" placeholder="Username"><br><br>
-        <input name="password" type="password" placeholder="Password"><br><br>
-        <button type="submit">Login</button>
-    </form>
+<!DOCTYPE html>
+<html>
+<head>
+<title>Login</title>
+
+<style>
+body {
+    background: black;
+    color: #22c55e;
+    font-family: monospace;
+    text-align: center;
+    padding-top: 100px;
+}
+
+/* BOX */
+.box {
+    background: #020617;
+    padding: 30px;
+    display: inline-block;
+    border-radius: 10px;
+    box-shadow: 0 0 15px #22c55e;
+}
+
+/* INPUT */
+input {
+    width: 80%;
+    padding: 10px;
+    margin: 10px;
+    background: black;
+    border: 1px solid #22c55e;
+    color: #22c55e;
+}
+
+/* BUTTON */
+button {
+    padding: 10px;
+    background: #22c55e;
+    border: none;
+    cursor: pointer;
+}
+
+/* BLINK EFFECT */
+.blink {
+    animation: blink 1s infinite;
+}
+
+@keyframes blink {
+    50% { opacity: 0; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="box">
+<h1>🔐 ACCESS TERMINAL</h1>
+
+<form method="POST">
+<input name="username" placeholder="Username"><br>
+<input type="password" name="password" placeholder="Password"><br>
+<button>Login</button>
+</form>
+
+<p class="blink">SYSTEM READY...</p>
+</div>
+
 </body>
+</html>

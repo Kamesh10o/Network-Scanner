@@ -1,250 +1,404 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Cyber Scanner Ultimate</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cyber Dashboard</title>
 
-    <style>
-        body {
-            margin: 0;
-            font-family: 'Consolas', monospace;
-            background: radial-gradient(circle at top, #020617, #000);
-            color: #e2e8f0;
-            overflow-x: hidden;
-        }
+<style>
+body {
+    margin: 0;
+    font-family: 'Courier New', monospace;
+    background: #020617;
+    color: #e2e8f0;
+}
 
-        /* MATRIX BACKGROUND EFFECT */
-        canvas {
-            position: fixed;
-            top: 0;
-            left: 0;
-            z-index: -1;
-        }
+#matrix {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+}
 
-        h1 {
-            text-align: center;
-            color: #22c55e;
-            margin-top: 20px;
-            text-shadow: 0 0 20px #22c55e;
-            animation: glow 2s infinite alternate;
-        }
+#terminal {
+    color: #22c55e;
+    font-family: monospace;
+    font-size: 14px;
+    height: 120px;
+}
 
-        @keyframes glow {
-            from { text-shadow: 0 0 10px #22c55e; }
-            to { text-shadow: 0 0 25px #22c55e; }
-        }
+/* HEADER */
+h1 {
+    text-align: center;
+    color: #22c55e;
+    text-shadow: 0 0 15px #22c55e;
+}
 
-        .container {
-            width: 90%;
-            margin: auto;
-            margin-top: 20px;
-        }
+.container {
+    width: 90%;
+    margin: auto;
+    position: relative;
+    z-index: 1;
+}
 
-        .card {
-            background: rgba(15,23,42,0.8);
-            backdrop-filter: blur(10px);
-            padding: 20px;
-            border-radius: 15px;
-            box-shadow: 0 0 20px rgba(34,197,94,0.3);
-            margin-bottom: 20px;
-            animation: fadeIn 1s ease-in;
-        }
+/* CONTAINER */
+.container {
+    width: 90%;
+    margin: auto;
+}
 
-        @keyframes fadeIn {
-            from {opacity: 0; transform: translateY(20px);}
-            to {opacity: 1; transform: translateY(0);}
-        }
+/* GLASS CARD */
+.card {
+    background: rgba(15, 23, 42, 0.7);
+    backdrop-filter: blur(10px);
+    padding: 20px;
+    border-radius: 15px;
+    margin-top: 20px;
+    box-shadow: 0 0 15px rgba(34,197,94,0.2);
+    transition: 0.3s;
+}
 
-        input {
-            width: 70%;
-            padding: 12px;
-            border-radius: 8px;
-            border: none;
-            background: #1e293b;
-            color: white;
-        }
+.card:hover {
+    transform: scale(1.02);
+}
 
-        button {
-            padding: 12px 20px;
-            border-radius: 8px;
-            border: none;
-            background: #22c55e;
-            font-weight: bold;
-            cursor: pointer;
-        }
+/* INPUT */
+input {
+    width: 70%;
+    padding: 12px;
+    border-radius: 10px;
+    border: none;
+    background: #1e293b;
+    color: white;
+}
 
-        button:hover {
-            background: #16a34a;
-            box-shadow: 0 0 10px #22c55e;
-        }
+canvas {
+    display: block;
+    margin: 20px auto;
+    max-width: 300px;
+}
 
-        table {
-            width: 100%;
-            margin-top: 15px;
-            border-collapse: collapse;
-        }
+/* BUTTON */
+button {
+    padding: 12px;
+    border-radius: 10px;
+    background: #22c55e;
+    border: none;
+    cursor: pointer;
+    box-shadow: 0 0 10px #22c55e;
+}
 
-        th, td {
-            padding: 12px;
-            text-align: center;
-        }
+#map {
+    height: 300px;
+    border-radius: 10px;
+    box-shadow: 0 0 10px #22c55e;
+    overflow: hidden;
+}
 
-        th { background: #1e293b; }
+/* STATS */
+.stats {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
 
-        tr:hover {
-            background: rgba(34,197,94,0.1);
-            transition: 0.3s;
-        }
+canvas {
+    display: block;
+    margin: 20px auto;
+    max-width: 400px;
+    filter: drop-shadow(0 0 10px #22c55e);
+}
 
-        .low { color: #22c55e; }
-        .medium { color: #facc15; }
-        .high { color: #ef4444; }
+.footer {
+    text-align: center;
+    margin-top: 30px;
+    padding: 15px;
+    color: #64748b;
+    font-size: 13px;
+}
 
-        .status-open { color: #22c55e; }
-        .status-closed { color: #ef4444; }
+.navbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px 20px;
+    background: rgba(15,23,42,0.8);
+    border-bottom: 1px solid rgba(34,197,94,0.3);
+    backdrop-filter: blur(10px);
+}
 
-        /* STATS CARDS */
-        .stats {
-            display: flex;
-            gap: 15px;
-            flex-wrap: wrap;
-        }
+.logo {
+    color: #22c55e;
+    font-weight: bold;
+    font-size: 18px;
+    text-shadow: 0 0 10px #22c55e;
+}
 
-        .stat-box {
-            flex: 1;
-            background: #0f172a;
-            padding: 15px;
-            border-radius: 10px;
-            text-align: center;
-            box-shadow: 0 0 10px rgba(34,197,94,0.3);
-        }
+.stat-box {
+    flex: 1;
+    background: #0f172a;
+    padding: 15px;
+    text-align: center;
+    border-radius: 10px;
+    box-shadow: inset 0 0 10px #22c55e30;
+}
 
-        /* TERMINAL EFFECT */
-        .terminal {
-            font-size: 14px;
-            color: #22c55e;
-            height: 120px;
-            overflow: hidden;
-        }
-    </style>
+.subtitle {
+    text-align: center;
+    color: #94a3b8;
+    margin-top: -10px;
+    font-size: 14px;
+}
+
+.card {
+    animation: fadeIn 0.6s ease;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+
+.card {
+    background: rgba(15,23,42,0.6);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(34,197,94,0.2);
+}
+
+/* TABLE */
+table {
+    width: 100%;
+    margin-top: 20px;
+    border-collapse: collapse;
+}
+
+.card {
+    margin-top: 25px;
+}
+
+h2 {
+    text-shadow: 0 0 8px #22c55e;
+}
+
+th {
+    background: #1e293b;
+}
+
+td {
+    font-size: 13px;
+}
+
+td, th {
+    padding: 10px;
+    text-align: center;
+}
+
+tr:hover {
+    background: rgba(34,197,94,0.1);
+}
+
+.low { color: #22c55e; }
+.medium { color: #facc15; }
+.high { color: #ef4444; }
+
+.status-open {
+    color: #22c55e;
+}
+
+/* CHART */
+canvas {
+    display: block;
+    margin: auto;
+    max-width: 250px;
+}
+
+/* MOBILE */
+.card {
+    overflow-x: auto;
+}
+</style>
 </head>
 
 <body>
-
 <canvas id="matrix"></canvas>
-
-<h1>🔐 CYBER SECURITY DASHBOARD</h1>
+<h1>🔐 Cyber Security Dashboard</h1>
+<p class="subtitle">Real-time Network Intelligence Panel</p>
 
 <div class="container">
 
-    <!-- INPUT -->
-    <div class="card">
-        <form method="POST">
-            <input type="text" name="target" placeholder="Enter IP Address">
-            <button type="submit">Scan</button>
-        </form>
-       <a href="/download"><button>Download Report</button></a> 
-    </div>
+<div class="card">
+<form method="POST">
+<input name="target" placeholder="Enter IP Address">
+<button onclick="this.innerText='Scanning...'">Scan</button>
+</form>
 
-    <!-- STATS -->
-    <div class="card stats">
-        <div class="stat-box">Open Ports<br><b>{{ results|length }}</b></div>
-        <div class="stat-box">Risky Ports<br><b>
-            {{ results|selectattr('risk','equalto','High')|list|length }}
-        </b></div>
-    </div>
+<br>
 
-    <!-- TERMINAL -->
-    <div class="card terminal" id="terminal">
-        >> Initializing scan...<br>
-    </div>
+<a href="/download">
+<button>Download Report</button>
+</a>
+</div>
 
-    <!-- RESULTS -->
-    <div class="card">
-    <h2>📊 Scan Results</h2>
+<div class="card" id="terminal"></div>
 
-    {% for r in results %}
-    {% if r.risk == "High" %}
-    <div style="color:red;">⚠️ High Risk on Port {{ r.port }}</div>
-    {% endif %}
-    {% endfor %}
+<script>
+let logs = [
+"> Connecting to target...",
+"> Scanning open ports...",
+"> Analyzing vulnerabilities...",
+"> Generating report..."
+];
+
+let i = 0;
+function showLogs(){
+    if(i < logs.length){
+        document.getElementById("terminal").innerHTML += logs[i] + "<br>";
+        i++;
+        setTimeout(showLogs, 700);
+    }
+}
+showLogs();
+</script>
+
+
+<div class="card stats">
+<div class="stat-box">Open Ports<br>{{ results|length }}</div>
+<div class="stat-box">High Risk<br>{{ results|selectattr('risk','equalto','High')|list|length }}</div>
+</div>
+
+<div class="card">
+
+<h2>📊 Analytics Dashboard</h2>
+
+<div class="card">
+<h2>🗺️ IP Location Map</h2>
+<div id="map" style="height:300px;"></div>
+</div>
+
+
+<canvas id="riskChart"></canvas>
+<br>
+<canvas id="portChart"></canvas>
+<br>
+<canvas id="trendChart"></canvas>
+
+{% for r in results %}
+{% if r.risk == "High" %}
+<div style="color:red;">⚠️ High Risk on Port {{ r.port }}</div>
+{% endif %}
+{% endfor %}
+
+<div class="card">
+<h3>🌍 Target Info</h3>
+<p id="location">Loading location...</p>
+</div>
+
 
 <table>
 <tr>
-    <th>Port</th>
-    <th>Service</th>
-    <th>Status</th>
-    <th>Risk</th>
-    <th>Explanation</th>
+<th>Port</th>
+<th>Service</th>
+<th>Status</th>
+<th>Risk</th>
+<th>Explanation</th>
 </tr>
 
 {% for r in results %}
 <tr>
-    <td>{{ r.port }}</td>
-    <td>{{ r.service }}</td>
-    <td class="status-{{ r.state }}">{{ r.state }}</td>
-    <td class="{{ r.risk|lower }}">{{ r.risk }}</td>
-    <td>{{ r.explanation }}</td>
+<td>{{ r.port }}</td>
+<td>{{ r.service }}</td>
+<td class="status-{{ r.state }}">{{ r.state }}</td>
+<td class="{{ r.risk|lower }}">{{ r.risk }}</td>
+<td>{{ r.explanation }}</td>
 </tr>
 {% endfor %}
 </table>
-<canvas id="riskChart"></canvas>
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
-<script>
-let low = {{ results|selectattr('risk','equalto','Low')|list|length }};
-let medium = {{ results|selectattr('risk','equalto','Medium')|list|length }};
-let high = {{ results|selectattr('risk','equalto','High')|list|length }};
-
-new Chart(document.getElementById("riskChart"), {
-    type: 'doughnut',
-    data: {
-        labels: ["Low","Medium","High"],
-        datasets: [{ data: [low, medium, high] }]
-    }
-});
-</script>
-            <tr>
-                <th>Port</th>
-                <th>Service</th>
-                <th>Status</th>
-                <th>Risk</th>
-                <th>Explanation</th>
-            </tr>
-
-            {% for r in results %}
-            <tr>
-                <td>{{ r.port }}</td>
-                <td>{{ r.service }}</td>
-                <td class="status-{{ r.state }}">{{ r.state }}</td>
-                <td class="{{ r.risk|lower }}">{{ r.risk }}</td>
-                <td>{{ r.explanation }}</td>
-            </tr>
-            {% endfor %}
-        </table>
-       <canvas id="riskChart"></canvas>
-
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<div id="alertBox"></div>
 
 <script>
-let low = {{ results|selectattr('risk','equalto','Low')|list|length }};
-let medium = {{ results|selectattr('risk','equalto','Medium')|list|length }};
 let high = {{ results|selectattr('risk','equalto','High')|list|length }};
 
-new Chart(document.getElementById("riskChart"), {
-    type: 'doughnut',
-    data: {
-        labels: ["Low","Medium","High"],
-        datasets: [{ data: [low, medium, high] }]
-    }
-});
+if(high > 0){
+    document.getElementById("alertBox").innerHTML =
+    "⚠️ WARNING: High Risk Vulnerabilities Detected!";
+}
 </script>
-    </div>
 
 </div>
+</div>
 
-<!-- MATRIX EFFECT -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+let low = {{ results|selectattr('risk','equalto','Low')|list|length }};
+let medium = {{ results|selectattr('risk','equalto','Medium')|list|length }};
+let high = {{ results|selectattr('risk','equalto','High')|list|length }};
+
+// Collect ports
+let ports = [
+{% for r in results %}
+{{ r.port }},
+{% endfor %}
+];
+
+// ---------------- Doughnut Chart ----------------
+new Chart(document.getElementById("riskChart"), {
+    type: 'doughnut',
+    data: {
+        labels: ["Low", "Medium", "High"],
+        datasets: [{
+            data: [low, medium, high]
+        }]
+    },
+    options: {
+        animation: {
+            duration: 2000
+        }
+    }
+});
+
+// ---------------- Bar Chart ----------------
+new Chart(document.getElementById("portChart"), {
+    type: 'bar',
+    data: {
+        labels: ports,
+        datasets: [{
+            label: "Open Ports",
+            data: ports
+        }]
+    },
+    options: {
+        animation: {
+            duration: 2000
+        }
+    }
+});
+
+// ---------------- Line Chart ----------------
+new Chart(document.getElementById("trendChart"), {
+    type: 'line',
+    data: {
+        labels: ports,
+        datasets: [{
+            label: "Scan Trend",
+            data: ports,
+            fill: false
+        }]
+    },
+    options: {
+        animation: {
+            duration: 2000
+        }
+    }
+});
+</script>
+
 <script>
 const canvas = document.getElementById("matrix");
 const ctx = canvas.getContext("2d");
@@ -252,56 +406,160 @@ const ctx = canvas.getContext("2d");
 canvas.height = window.innerHeight;
 canvas.width = window.innerWidth;
 
+window.addEventListener("resize", () => {
+    canvas.height = window.innerHeight;
+    canvas.width = window.innerWidth;
+});
+
+
 let letters = "01";
 letters = letters.split("");
 
 let fontSize = 14;
-let columns = canvas.width/fontSize;
+let columns = canvas.width / fontSize;
 
 let drops = [];
-for(let x=0; x<columns; x++)
-    drops[x]=1;
 
-function draw(){
-    ctx.fillStyle="rgba(0,0,0,0.05)";
-    ctx.fillRect(0,0,canvas.width,canvas.height);
+for (let x = 0; x < columns; x++)
+    drops[x] = 1;
 
-    ctx.fillStyle="#22c55e";
-    ctx.font=fontSize+"px monospace";
+function draw() {
+    ctx.fillStyle = "rgba(2,6,23,0.5)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    for(let i=0;i<drops.length;i++){
-        let text=letters[Math.floor(Math.random()*letters.length)];
-        ctx.fillText(text,i*fontSize,drops[i]*fontSize);
+    ctx.fillStyle = "rgba(34,197,94,0.7)";
+    ctx.font = fontSize + "px monospace";
 
-        if(drops[i]*fontSize>canvas.height && Math.random()>0.975)
-            drops[i]=0;
+    for (let i = 0; i < drops.length; i++) {
+        let text = letters[Math.floor(Math.random() * letters.length)];
+        ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+        if (drops[i] * fontSize > canvas.height && Math.random() > 0.90)
+            drops[i] = 0;
 
         drops[i]++;
     }
 }
-setInterval(draw,33);
-</script>
 
-<!-- TERMINAL ANIMATION -->
+setInterval(draw, 50);
+</script>
 <script>
-let terminal = document.getElementById("terminal");
-let messages = [
-    ">> Scanning ports...",
-    ">> Detecting services...",
-    ">> Analyzing vulnerabilities...",
-    ">> Scan complete."
+let lines = [
+"> Initializing scan...",
+"> Connecting to server...",
+"> Scanning ports...",
+"> Detecting services...",
+"> Scan complete."
 ];
 
 let i = 0;
-function typeLine() {
-    if (i < messages.length) {
-        terminal.innerHTML += messages[i] + "<br>";
+
+function typeEffect() {
+    if (i < lines.length) {
+        document.getElementById("terminal").innerHTML += lines[i] + "<br>";
         i++;
-        setTimeout(typeLine, 1000);
+        setTimeout(typeEffect, 600);
     }
 }
-typeLine();
+
+typeEffect();
 </script>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+let low = {{ results|selectattr('risk','equalto','Low')|list|length }};
+let medium = {{ results|selectattr('risk','equalto','Medium')|list|length }};
+let high = {{ results|selectattr('risk','equalto','High')|list|length }};
+
+const ctx = document.getElementById("riskChart");
+
+new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+        labels: ["Low", "Medium", "High"],
+        datasets: [{
+            data: [low, medium, high]
+        }]
+    }
+});
+</script>
+
+<script>
+setInterval(() => {
+    location.reload();
+}, 10000); // refresh every 10 sec
+</script>
+
+<script>
+let ip = "{{ request.form.target if request.form else '' }}";
+
+if(ip){
+fetch(`https://ipapi.co/${ip}/json/`)
+.then(res => res.json())
+.then(data => {
+    document.getElementById("location").innerHTML =
+    "Country: " + data.country_name + "<br>City: " + data.city;
+});
+}
+</script>
+
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+<script>
+(function () {
+  // Try to get IP from input (works after form submit)
+  let ipInput = document.querySelector('input[name="target"]');
+  let ip = ipInput && ipInput.value ? ipInput.value.trim() : "";
+
+  // Fallback: use a known IP if empty (so map always shows)
+  if (!ip) ip = "8.8.8.8";
+
+  fetch(`https://ipapi.co/${ip}/json/`)
+    .then(res => res.json())
+    .then(data => {
+      if (!data || !data.latitude || !data.longitude) {
+        console.log("No location data");
+        return;
+      }
+
+      let lat = data.latitude;
+      let lon = data.longitude;
+
+      // Create map
+      let map = L.map('map', { zoomControl: true }).setView([lat, lon], 5);
+
+      // Tiles
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap'
+      }).addTo(map);
+
+      // Marker
+      L.marker([lat, lon]).addTo(map)
+        .bindPopup(`📍 ${data.city}, ${data.country_name}`)
+        .openPopup();
+
+      // 🔥 Important: fix blank render on mobile
+      setTimeout(() => {
+        map.invalidateSize();
+      }, 200);
+    })
+    .catch(err => console.log("Map error:", err));
+})();
+</script>
+
+<div class="navbar">
+    <div class="logo">🛡️ CyberScan</div>
+    <div class="nav-right">
+        <span>Status: 🟢 Active</span>
+    </div>
+</div>
+
+<div class="footer">
+    Developed by You • Cyber Security Project
+</div>
+
+
+
 </body>
 </html>
-
