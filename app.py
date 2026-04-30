@@ -82,16 +82,25 @@ def local_scan(ip_base):
     return results
 
 
-def scan_ip(ip):
-    if ip.startswith("192.") or ip.startswith("10.") or ip.startswith("172."):
-        # if user enters full IP → convert to base
-        parts = ip.split(".")
-        if len(parts) == 4:
-            ip = ".".join(parts[:3])   # convert 192.168.1.1 → 192.168.1
+import os
 
-        return local_scan(ip)
-    else:
-        return shodan_scan(ip)
+def scan_ip(ip):
+    if ip.startswith(("192.", "10.", "172.")):
+        if os.getenv("RENDER"):
+            return [{
+                "ip": ip,
+                "port": "-",
+                "service": "N/A",
+                "state": "blocked",
+                "risk": "low",
+                "explanation": "Private IP scan disabled on cloud"
+            }]
+        else:
+            parts = ip.split(".")
+            ip_base = ".".join(parts[:3])
+            return local_scan(ip_base)
+
+    return shodan_scan(ip)
 
 
 
