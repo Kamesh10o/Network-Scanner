@@ -1,0 +1,18 @@
+IP: 8.8.8.8
+Port: 53
+Service: unknown
+Risk: low
+Explanation: Detected using Shodan API
+------------------------------
+IP: 8.8.8.8
+Port: 53
+Service: unknown
+Risk: low
+Explanation: Detected using Shodan API
+------------------------------
+IP: 8.8.8.8
+Port: 443
+Service: unknown
+Risk: low
+Explanation: Detected using Shodan API
+------------------------------

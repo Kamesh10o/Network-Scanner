@@ -1,10 +1,16 @@
 from flask import Flask, render_template, request, redirect, session, send_file
 import sqlite3
 import requests
+import socket
 
-def scan_ip(ip):
+
+def shodan_scan(ip):
     url = f"https://api.shodan.io/shodan/host/{ip}?key={API_KEY}"
-    response = requests.get(url)
+
+    try:
+        response = requests.get(url, timeout=5)
+    except:
+        return []
 
     results = []
 
@@ -15,11 +21,11 @@ def scan_ip(ip):
             port = item.get("port")
             service = item.get("product", "unknown")
 
-            risk = "Low"
+            risk = "low"
             if port in [21, 23, 80]:
-                risk = "Medium"
+                risk = "medium"
             if port in [22, 3389]:
-                risk = "High"
+                risk = "high"
 
             results.append({
                 "port": port,
@@ -30,6 +36,64 @@ def scan_ip(ip):
             })
 
     return results
+
+def local_scan(ip_base):
+    import socket
+
+    results = []
+
+    ports = [53, 80, 443, 8080]
+
+    for i in range(1, 20):   # LIMIT range (important)
+        ip = f"{ip_base}.{i}"
+
+        for port in ports:
+            try:
+                sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+                sock.settimeout(0.5)
+
+                result = sock.connect_ex((ip, port))
+                sock.close()
+
+                print("Scanning:", ip, port, result)
+
+                if result == 0:
+                    state = "open"
+                    risk = "medium"
+                    explanation = "Open port detected"
+                else:
+                    state = "closed"
+                    risk = "low"
+                    explanation = "Closed port"
+
+                results.append({
+                    "ip": ip,
+                    "port": port,
+                    "service": "open" if result == 0 else "closed",
+                    "state": state,
+                    "risk": risk,
+                    "explanation": explanation
+                })
+
+            except Exception as e:
+                print("Error:", e)
+                continue
+
+    return results
+
+
+def scan_ip(ip):
+    if ip.startswith("192.") or ip.startswith("10.") or ip.startswith("172."):
+        # if user enters full IP → convert to base
+        parts = ip.split(".")
+        if len(parts) == 4:
+            ip = ".".join(parts[:3])   # convert 192.168.1.1 → 192.168.1
+
+        return local_scan(ip)
+    else:
+        return shodan_scan(ip)
+
+
 
 API_KEY = "pubq0Qs8dm7hOkNkkYyinqRXo2re4f49"
 app = Flask(__name__)
@@ -81,39 +145,52 @@ def dashboard():
         return redirect('/')
 
     results = []
+    target = ""
 
-    if request.method == 'POST':
+    if request.method == "POST":
         target = request.form['target']
+        print("Scanning target:", target)
 
         results = scan_ip(target)
+        print("FINAL RESULTS:", results)
 
+        # ✅ Save to DB
         for r in results:
             cursor.execute(
                 "INSERT INTO scans (ip, port, service, risk) VALUES (?, ?, ?, ?)",
-                (target, r["port"], r["service"], r["risk"])
+                (r.get("ip", target), r.get("port"), r.get("service"), r.get("risk"))
             )
         conn.commit()
 
+        # ✅ CREATE REPORT FILE (FIXED)
+        with open("final_report.txt", "w") as f:
+            for r in results:
+                f.write(f"IP: {r.get('ip', target)}\n")
+                f.write(f"Port: {r.get('port')}\n")
+                f.write(f"Service: {r.get('service')}\n")
+                f.write(f"Risk: {r.get('risk')}\n")
+                f.write(f"Explanation: {r.get('explanation')}\n")
+                f.write("-"*30 + "\n")
+
+    # ✅ Always fetch history
     cursor.execute("SELECT * FROM scans")
     history = cursor.fetchall()
 
-    return render_template('index.html', results=results, history=history)
-
-    # GET HISTORY
-    cursor.execute("SELECT * FROM scans")
-    history = cursor.fetchall()
-
-    return render_template('index.html', results=results, history=history)
+    return render_template("index.html", results=results, history=history)
 
 
 # DOWNLOAD REPORT
 @app.route('/download')
 def download():
+    import os
+
+    if not os.path.exists("final_report.txt"):
+        return "⚠️ No report found. Scan first."
+
     return send_file("final_report.txt", as_attachment=True)
 
 
 import os
 
 if __name__ == "__main__":
-    port = int(os.environ.get("PORT", 5000))
-    app.run(host="0.0.0.0", port=port)
+    app.run(host="0.0.0.0", port=5000)

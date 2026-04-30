@@ -223,6 +223,7 @@ canvas {
 </head>
 
 <body>
+
 <canvas id="matrix"></canvas>
 <h1>🔐 Cyber Security Dashboard</h1>
 <p class="subtitle">Real-time Network Intelligence Panel</p>
@@ -231,7 +232,7 @@ canvas {
 
 <div class="card">
 <form method="POST">
-<input name="target" placeholder="Enter IP Address">
+<input name="target" value="{{ request.form.target if request.form else '' }}" placeholder="Enter IP Address">
 <button onclick="this.innerText='Scanning...'">Scan</button>
 </form>
 
@@ -266,7 +267,7 @@ showLogs();
 
 <div class="card stats">
 <div class="stat-box">Open Ports<br>{{ results|length }}</div>
-<div class="stat-box">High Risk<br>{{ results|selectattr('risk','equalto','High')|list|length }}</div>
+<div class="stat-box">High Risk<br>{{ results|selectattr('risk','equalto','high')|list|length }}</div>
 </div>
 
 <div class="card">
@@ -285,17 +286,11 @@ showLogs();
 <br>
 <canvas id="trendChart"></canvas>
 
-{% for r in results %}
-{% if r.risk == "High" %}
-<div style="color:red;">⚠️ High Risk on Port {{ r.port }}</div>
-{% endif %}
-{% endfor %}
 
 <div class="card">
 <h3>🌍 Target Info</h3>
 <p id="location">Loading location...</p>
 </div>
-
 
 <table>
 <tr>
@@ -306,21 +301,23 @@ showLogs();
 <th>Explanation</th>
 </tr>
 
+<tbody>
 {% for r in results %}
 <tr>
-<td>{{ r.port }}</td>
-<td>{{ r.service }}</td>
-<td class="status-{{ r.state }}">{{ r.state }}</td>
-<td class="{{ r.risk|lower }}">{{ r.risk }}</td>
-<td>{{ r.explanation }}</td>
+    <td>{{ r.get('port') }}</td>
+    <td>{{ r.get('service') }}</td>
+    <td>{{ r.get('state', 'open') }}</td>
+    <td class="{{ r.get('risk') }}">{{ r.get('risk') }}</td>
+    <td>{{ r.get('explanation', '-') }}</td>
 </tr>
 {% endfor %}
+</tbody>
 </table>
 
 <div id="alertBox"></div>
 
 <script>
-let high = {{ results|selectattr('risk','equalto','High')|list|length }};
+let high = {{ results|selectattr('risk','equalto','high')|list|length }};
 
 if(high > 0){
     document.getElementById("alertBox").innerHTML =
@@ -331,27 +328,24 @@ if(high > 0){
 </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 <script>
-let low = {{ results|selectattr('risk','equalto','Low')|list|length }};
-let medium = {{ results|selectattr('risk','equalto','Medium')|list|length }};
-let high = {{ results|selectattr('risk','equalto','High')|list|length }};
+let low = {{ results|selectattr('risk','equalto','low')|list|length }};
+let medium = {{ results|selectattr('risk','equalto','medium')|list|length }};
+let high = {{ results|selectattr('risk','equalto','high')|list|length }};
 
-// Collect ports
 let ports = [
 {% for r in results %}
-{{ r.port }},
+{{ r.get('port') }},
 {% endfor %}
 ];
+  
 
 // ---------------- Doughnut Chart ----------------
 new Chart(document.getElementById("riskChart"), {
     type: 'doughnut',
     data: {
-        labels: ["Low", "Medium", "High"],
+        labels: ["low", "medium", "high"],
         datasets: [{
             data: [low, medium, high]
         }]
@@ -467,29 +461,6 @@ typeEffect();
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
-<script>
-let low = {{ results|selectattr('risk','equalto','Low')|list|length }};
-let medium = {{ results|selectattr('risk','equalto','Medium')|list|length }};
-let high = {{ results|selectattr('risk','equalto','High')|list|length }};
-
-const ctx = document.getElementById("riskChart");
-
-new Chart(ctx, {
-    type: 'doughnut',
-    data: {
-        labels: ["Low", "Medium", "High"],
-        datasets: [{
-            data: [low, medium, high]
-        }]
-    }
-});
-</script>
-
-<script>
-setInterval(() => {
-    location.reload();
-}, 10000); // refresh every 10 sec
-</script>
 
 <script>
 let ip = "{{ request.form.target if request.form else '' }}";
@@ -506,6 +477,8 @@ fetch(`https://ipapi.co/${ip}/json/`)
 
 <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
 
+
+
 <script>
 (function () {
   // Try to get IP from input (works after form submit)
@@ -513,7 +486,10 @@ fetch(`https://ipapi.co/${ip}/json/`)
   let ip = ipInput && ipInput.value ? ipInput.value.trim() : "";
 
   // Fallback: use a known IP if empty (so map always shows)
-  if (!ip) ip = "8.8.8.8";
+  if (!ip || ip.startsWith("192.") || ip.startsWith("10.") || ip.startsWith("172.")) {
+    document.getElementById("location").innerHTML = "Local Network (Private IP)";
+    return;
+}
 
   fetch(`https://ipapi.co/${ip}/json/`)
     .then(res => res.json())
